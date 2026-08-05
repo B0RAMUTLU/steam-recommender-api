@@ -1,4 +1,4 @@
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class UserCreate(BaseModel):
@@ -18,3 +18,5 @@ class UserResponse(BaseModel):
     username: str
     age: int
     favorite_game: str
+
+    model_config = ConfigDict(from_attributes=True)

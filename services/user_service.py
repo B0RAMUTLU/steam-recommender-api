@@ -1,7 +1,5 @@
-from repositories.user_repository import (
-    UserRepository,
-    user_repository,
-)
+from models.user import User
+from repositories.user_repository import UserRepository
 from schemas.user import UserCreate, UserUpdate
 
 
@@ -17,22 +15,26 @@ class UserService:
     def __init__(self, repository: UserRepository):
         self.repository = repository
 
-    def create_user(self, payload: UserCreate) -> dict:
+    def create_user(self, payload: UserCreate) -> User:
         if self.repository.username_exists(payload.username):
             raise UsernameAlreadyExistsError(
                 "Bu kullanıcı adı zaten kullanılıyor."
             )
 
-        return self.repository.create(payload.model_dump())
+        return self.repository.create(
+            payload.model_dump()
+        )
 
-    def get_users(self) -> list[dict]:
+    def get_users(self) -> list[User]:
         return self.repository.get_all()
 
-    def get_user(self, user_id: int) -> dict:
+    def get_user(self, user_id: int) -> User:
         user = self.repository.get_by_id(user_id)
 
         if user is None:
-            raise UserNotFoundError("Kullanıcı bulunamadı.")
+            raise UserNotFoundError(
+                "Kullanıcı bulunamadı."
+            )
 
         return user
 
@@ -40,8 +42,8 @@ class UserService:
         self,
         user_id: int,
         payload: UserUpdate,
-    ) -> dict:
-        self.get_user(user_id)
+    ) -> User:
+        user = self.get_user(user_id)
 
         if self.repository.username_exists(
             payload.username,
@@ -52,13 +54,10 @@ class UserService:
             )
 
         return self.repository.update(
-            user_id=user_id,
+            user=user,
             user_data=payload.model_dump(),
         )
 
     def delete_user(self, user_id: int) -> None:
-        self.get_user(user_id)
-        self.repository.delete(user_id)
-
-
-user_service = UserService(user_repository)
+        user = self.get_user(user_id)
+        self.repository.delete(user)

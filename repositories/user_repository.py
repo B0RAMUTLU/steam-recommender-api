@@ -1,50 +1,61 @@
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
+from models.user import User
+
+
 class UserRepository:
-    def __init__(self):
-        self._users: dict[int, dict] = {}
-        self._next_user_id = 1
+    def __init__(self, database_session: Session):
+        self.database_session = database_session
 
-    def create(self, user_data: dict) -> dict:
-        new_user = {
-            "id": self._next_user_id,
-            **user_data,
-        }
+    def create(self, user_data: dict) -> User:
+        user = User(**user_data)
 
-        self._users[self._next_user_id] = new_user
-        self._next_user_id += 1
+        self.database_session.add(user)
+        self.database_session.commit()
+        self.database_session.refresh(user)
 
-        return new_user
+        return user
 
-    def get_all(self) -> list[dict]:
-        return list(self._users.values())
+    def get_all(self) -> list[User]:
+        statement = select(User).order_by(User.id)
 
-    def get_by_id(self, user_id: int) -> dict | None:
-        return self._users.get(user_id)
+        return list(
+            self.database_session.scalars(statement).all()
+        )
 
-    def update(self, user_id: int, user_data: dict) -> dict:
-        updated_user = {
-            "id": user_id,
-            **user_data,
-        }
+    def get_by_id(self, user_id: int) -> User | None:
+        return self.database_session.get(User, user_id)
 
-        self._users[user_id] = updated_user
+    def update(
+        self,
+        user: User,
+        user_data: dict,
+    ) -> User:
+        for field_name, field_value in user_data.items():
+            setattr(user, field_name, field_value)
 
-        return updated_user
+        self.database_session.commit()
+        self.database_session.refresh(user)
 
-    def delete(self, user_id: int) -> None:
-        del self._users[user_id]
+        return user
+
+    def delete(self, user: User) -> None:
+        self.database_session.delete(user)
+        self.database_session.commit()
 
     def username_exists(
         self,
         username: str,
         exclude_user_id: int | None = None,
     ) -> bool:
-        normalized_username = username.lower()
-
-        return any(
-            user["username"].lower() == normalized_username
-            and user["id"] != exclude_user_id
-            for user in self._users.values()
+        statement = select(User.id).where(
+            func.lower(User.username) == username.lower()
         )
 
+        if exclude_user_id is not None:
+            statement = statement.where(
+                User.id != exclude_user_id
+            )
 
-user_repository = UserRepository()
+        return self.database_session.scalar(statement) is not None

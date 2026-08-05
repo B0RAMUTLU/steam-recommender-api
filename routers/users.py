@@ -1,10 +1,13 @@
-from fastapi import APIRouter, HTTPException, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Response, status
+from sqlalchemy.orm import Session
 
+from database import get_db
+from repositories.user_repository import UserRepository
 from schemas.user import UserCreate, UserResponse, UserUpdate
 from services.user_service import (
     UserNotFoundError,
     UsernameAlreadyExistsError,
-    user_service,
+    UserService,
 )
 
 
@@ -14,12 +17,22 @@ router = APIRouter(
 )
 
 
+def get_user_service(
+    database_session: Session = Depends(get_db),
+) -> UserService:
+    repository = UserRepository(database_session)
+    return UserService(repository)
+
+
 @router.post(
     "",
     response_model=UserResponse,
     status_code=status.HTTP_201_CREATED,
 )
-def create_user(payload: UserCreate):
+def create_user(
+    payload: UserCreate,
+    user_service: UserService = Depends(get_user_service),
+):
     try:
         return user_service.create_user(payload)
 
@@ -34,7 +47,9 @@ def create_user(payload: UserCreate):
     "",
     response_model=list[UserResponse],
 )
-def get_users():
+def get_users(
+    user_service: UserService = Depends(get_user_service),
+):
     return user_service.get_users()
 
 
@@ -42,7 +57,10 @@ def get_users():
     "/{user_id}",
     response_model=UserResponse,
 )
-def get_user(user_id: int):
+def get_user(
+    user_id: int,
+    user_service: UserService = Depends(get_user_service),
+):
     try:
         return user_service.get_user(user_id)
 
@@ -60,9 +78,13 @@ def get_user(user_id: int):
 def update_user(
     user_id: int,
     payload: UserUpdate,
+    user_service: UserService = Depends(get_user_service),
 ):
     try:
-        return user_service.update_user(user_id, payload)
+        return user_service.update_user(
+            user_id=user_id,
+            payload=payload,
+        )
 
     except UserNotFoundError as error:
         raise HTTPException(
@@ -81,7 +103,10 @@ def update_user(
     "/{user_id}",
     status_code=status.HTTP_204_NO_CONTENT,
 )
-def delete_user(user_id: int):
+def delete_user(
+    user_id: int,
+    user_service: UserService = Depends(get_user_service),
+):
     try:
         user_service.delete_user(user_id)
         return Response(status_code=status.HTTP_204_NO_CONTENT)
