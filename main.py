@@ -1,0 +1,43 @@
+from fastapi import FastAPI, HTTPException, status
+from sqlalchemy import text
+from sqlalchemy.exc import SQLAlchemyError
+
+from database import engine
+from routers.users import router as users_router
+
+
+app = FastAPI(
+    title="Steam Recommendation API",
+    description="Steam oyun öneri sistemi backend projesi",
+    version="0.2.0",
+)
+
+app.include_router(users_router)
+
+
+@app.get("/")
+def home():
+    return {
+        "message": "Steam Recommendation API çalışıyor",
+        "version": "0.2.0",
+    }
+
+
+@app.get("/health/database")
+def database_health_check():
+    try:
+        with engine.connect() as connection:
+            result = connection.execute(text("SELECT 1"))
+            test_result = result.scalar_one()
+
+        return {
+            "status": "healthy",
+            "database": "connected",
+            "test_result": test_result,
+        }
+
+    except SQLAlchemyError as error:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Database bağlantısı kurulamadı.",
+        ) from error
