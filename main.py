@@ -3,6 +3,11 @@ from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
 from database import engine
+
+# Authentication endpoint'lerini içeren router
+from routers.auth import router as auth_router
+
+# Kullanıcı CRUD endpoint'lerini içeren router
 from routers.users import router as users_router
 
 
@@ -11,7 +16,10 @@ app = FastAPI(
     description="Steam oyun öneri sistemi backend projesi",
     version="0.2.0",
 )
+# /auth ile başlayan authentication endpoint'lerini uygulamaya bağlar
+app.include_router(auth_router)
 
+# /users ile başlayan kullanıcı endpoint'lerini uygulamaya bağlar
 app.include_router(users_router)
 
 
