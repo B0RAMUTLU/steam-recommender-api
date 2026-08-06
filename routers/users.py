@@ -5,8 +5,16 @@ from database import get_db
 from repositories.user_repository import UserRepository
 from schemas.user import UserCreate, UserResponse, UserUpdate
 from services.user_service import (
+    # Aynı e-posta kullanılırsa service katmanının ürettiği hata
+    EmailAlreadyExistsError,
+
+    # Kullanıcı bulunamazsa oluşan hata
     UserNotFoundError,
+
+    # Aynı kullanıcı adı kullanılırsa oluşan hata
     UsernameAlreadyExistsError,
+
+    # Kullanıcı işlemlerini yöneten service sınıfı
     UserService,
 )
 
@@ -30,13 +38,25 @@ def get_user_service(
     status_code=status.HTTP_201_CREATED,
 )
 def create_user(
+    # Postman'den gelen JSON body
     payload: UserCreate,
+
+    # Database session kullanan UserService nesnesi
     user_service: UserService = Depends(get_user_service),
 ):
     try:
+        # Kullanıcı oluşturma işlemini service katmanına gönderir
         return user_service.create_user(payload)
 
     except UsernameAlreadyExistsError as error:
+        # Aynı kullanıcı adı varsa 409 Conflict döndürür
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=str(error),
+        ) from error
+
+    except EmailAlreadyExistsError as error:
+        # Aynı e-posta varsa 409 Conflict döndürür
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail=str(error),
