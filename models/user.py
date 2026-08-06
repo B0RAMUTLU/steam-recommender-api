@@ -1,4 +1,6 @@
-from datetime import datetime, timezone
+from datetime import datetime
+
+from utils.time import utc_now
 
 from sqlalchemy import Boolean, DateTime, String
 from sqlalchemy.orm import Mapped, mapped_column
@@ -73,9 +75,12 @@ class User(Base):
         nullable=False,
     )
 
-    # Kullanıcının oluşturulma tarihi
+    # Kullanıcının oluşturulduğu global UTC zamanı
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
-        default=lambda: datetime.now(timezone.utc),
+
+        # Her yeni kullanıcı oluşturulurken güncel UTC zamanı hesaplanır
+        default=utc_now,
+
         nullable=False,
     )

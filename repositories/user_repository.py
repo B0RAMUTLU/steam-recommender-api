@@ -36,6 +36,22 @@ class UserRepository:
         # Primary key üzerinden kullanıcı arar
         return self.database_session.get(User, user_id)
 
+    def get_by_email(self, email: str) -> User | None:
+        """
+        Kullanıcıyı e-posta adresi üzerinden bulur.
+
+        Login sırasında kullanıcının gönderdiği e-posta
+        bu metotla database içinde aranacak.
+        """
+        # Büyük-küçük harf farkını kaldırarak email sorgusu oluşturur
+        statement = select(User).where(
+            func.lower(User.email) == email.lower()
+        )
+
+        # Kullanıcı bulunduysa User nesnesi,
+        # bulunamadıysa None döndürür
+        return self.database_session.scalar(statement)
+
     def update(
         self,
         user: User,
