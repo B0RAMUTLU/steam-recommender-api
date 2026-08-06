@@ -6,12 +6,20 @@ from pwdlib import PasswordHash
 password_hasher = PasswordHash.recommended()
 
 
+# Sistemde bulunmayan kullanıcılar için kullanılacak sahte hash.
+# Kullanıcı bulunamadığında da parola kontrolü yaparak
+# login cevap sürelerini birbirine yaklaştırmaya yardımcı olur.
+DUMMY_PASSWORD_HASH = password_hasher.hash(
+    "this-is-not-a-real-user-password"
+)
+
+
 def hash_password(plain_password: str) -> str:
     """
-    Kullanıcının gönderdiği düz şifreyi hash'e dönüştürür.
+    Kullanıcının gönderdiği düz şifreyi
+    Argon2 hash değerine dönüştürür.
 
-    Bu fonksiyon kayıt/register sırasında kullanılacak.
-    Dönen hash PostgreSQL'deki password_hash kolonuna kaydedilecek.
+    Bu fonksiyon register sırasında kullanılır.
     """
 
     return password_hasher.hash(plain_password)
@@ -22,10 +30,11 @@ def verify_password(
     stored_password_hash: str,
 ) -> bool:
     """
-    Login sırasında gönderilen şifreyi kayıtlı hash ile doğrular.
+    Kullanıcının girdiği düz şifreyi
+    database'deki kayıtlı hash ile karşılaştırır.
 
-    Hash geri çözülmez.
-    Sonuç eşleşiyorsa True, eşleşmiyorsa False olur.
+    Şifre doğruysa True,
+    yanlışsa False döndürür.
     """
 
     return password_hasher.verify(

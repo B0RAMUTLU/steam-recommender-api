@@ -1,7 +1,16 @@
 from models.user import User
 from repositories.user_repository import UserRepository
 from schemas.user import UserCreate, UserUpdate
-from security.password import hash_password
+from security.password import (
+    # Bulunmayan kullanıcılar için kullanılacak sahte hash
+    DUMMY_PASSWORD_HASH,
+
+    # Kayıt sırasında düz şifreyi hashler
+    hash_password,
+
+    # Login sırasında şifreyi doğrular
+    verify_password,
+)
 
 
 class UserNotFoundError(Exception):
@@ -55,6 +64,57 @@ class UserService:
         # Repository'ye artık password değil password_hash gönderilir
         return self.repository.create(user_data)
 
+    def authenticate_user(
+    self,
+    email: str,
+    password: str,
+) -> User:
+        """
+        Kullanıcıyı e-posta ve şifresiyle doğrular.
+
+        İşlem sırası:
+        1. Kullanıcıyı e-posta ile database'de arar.
+        2. Girilen şifreyi kayıtlı password_hash ile karşılaştırır.
+        3. Hesabın aktif olup olmadığını kontrol eder.
+        4. Bilgiler doğruysa User nesnesini döndürür.
+        """
+
+        # Kullanıcıyı büyük-küçük harf duyarsız biçimde arar
+        user = self.repository.get_by_email(email)
+
+        if user is None:
+            # Kullanıcı bulunmasa bile sahte bir hash doğrulaması yapar.
+            # Böylece mevcut ve mevcut olmayan e-postaların cevap
+            # süreleri arasındaki farkı azaltmaya yardımcı olur.
+            verify_password(
+                password,
+                DUMMY_PASSWORD_HASH,
+            )
+
+            raise InvalidCredentialsError(
+                "E-posta veya şifre hatalı."
+            )
+
+        # Girilen düz şifreyi database'deki Argon2 hash ile doğrular
+        password_is_correct = verify_password(
+            password,
+            user.password_hash,
+        )
+
+        if not password_is_correct:
+            raise InvalidCredentialsError(
+                "E-posta veya şifre hatalı."
+            )
+
+        # Kullanıcı doğru bilgi girse bile hesabı kapalı olabilir
+        if not user.is_active:
+            raise InactiveUserError(
+                "Kullanıcı hesabı aktif değil."
+            )
+
+        # Bütün kontroller başarılıysa kullanıcıyı döndürür
+        return user
+
     def get_users(self) -> list[User]:
         # Bütün kullanıcıları repository'den getirir
         return self.repository.get_all()
@@ -100,3 +160,22 @@ class UserService:
 
         # Repository üzerinden kullanıcıyı siler
         self.repository.delete(user)
+
+class InvalidCredentialsError(Exception):
+    """
+    Login sırasında e-posta veya şifre hatalıysa oluşur.
+
+    Güvenlik nedeniyle hangi bilginin hatalı olduğunu
+    kullanıcıya ayrı ayrı söylemiyoruz.
+    """
+
+    pass
+
+
+class InactiveUserError(Exception):
+    """
+    Doğru bilgileri girse bile hesabı aktif olmayan
+    kullanıcılar için oluşan hata.
+    """
+
+    pass
