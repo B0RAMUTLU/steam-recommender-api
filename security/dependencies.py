@@ -124,3 +124,43 @@ def get_current_admin(
 
     # Kullanıcı ADMIN ise endpoint çalışmaya devam eder.
     return current_user
+
+def get_current_admin_or_self(
+    # URL içindeki /users/{user_id} değerini FastAPI otomatik verir
+    user_id: int,
+
+    # Önce JWT doğrulanır ve giriş yapan kullanıcı bulunur
+    current_user: User = Depends(get_current_user),
+) -> User:
+    """
+    İşlemi yapan kullanıcının:
+
+    - kendi hesabına erişip erişmediğini
+    veya
+    - ADMIN olup olmadığını
+
+    kontrol eder.
+
+    Örnek:
+    Bora'nın ID'si 5 ise:
+
+    Bora → /users/5   ✅
+    Bora → /users/8   ❌
+    ADMIN → /users/8  ✅
+    """
+
+    # Kullanıcı kendi hesabı üzerinde işlem yapıyorsa izin ver
+    is_own_account = current_user.id == user_id
+
+    # Kullanıcı ADMIN rolündeyse başka hesaplarda da işlem yapabilir
+    is_admin = current_user.role == "ADMIN"
+
+    # Ne kendi hesabı ne de ADMIN ise erişimi reddet
+    if not is_own_account and not is_admin:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Bu kullanıcı üzerinde işlem yapmaya yetkiniz yok.",
+        )
+
+    # Yetkili kullanıcıyı endpoint'e gönder
+    return current_user

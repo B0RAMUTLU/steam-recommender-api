@@ -7,8 +7,11 @@ from repositories.user_repository import UserRepository
 # Authentication sonrası dönen database User modeli
 from models.user import User
 
-# Sadece ADMIN rolündeki kullanıcıların geçmesini sağlar
-from security.dependencies import get_current_admin
+# Authentication / authorization kontrolleri
+from security.dependencies import (
+    get_current_admin,
+    get_current_admin_or_self,
+)
 
 # Kullanıcı response ve güncelleme DTO'ları
 from schemas.user import UserResponse, UserUpdate
@@ -66,9 +69,14 @@ def get_users(
 )
 def get_user(
     user_id: int,
+
+    # Sadece ADMIN kullanıcı bu endpoint'e erişebilir
+    current_admin: User = Depends(get_current_admin),
+
     user_service: UserService = Depends(get_user_service),
 ):
     try:
+        # İstenen kullanıcıyı ID üzerinden getirir
         return user_service.get_user(user_id)
 
     except UserNotFoundError as error:
@@ -85,6 +93,11 @@ def get_user(
 def update_user(
     user_id: int,
     payload: UserUpdate,
+
+    # USER yalnızca kendi ID'sini,
+    # ADMIN ise herhangi bir kullanıcıyı güncelleyebilir
+    current_user: User = Depends(get_current_admin_or_self),
+
     user_service: UserService = Depends(get_user_service),
 ):
     try:
@@ -112,11 +125,15 @@ def update_user(
 )
 def delete_user(
     user_id: int,
+
+    # Kullanıcı silme işlemini yalnızca ADMIN yapabilir
+    current_admin: User = Depends(get_current_admin),
+
     user_service: UserService = Depends(get_user_service),
 ):
     try:
+        # Kullanıcıyı database'den siler
         user_service.delete_user(user_id)
-        return Response(status_code=status.HTTP_204_NO_CONTENT)
 
     except UserNotFoundError as error:
         raise HTTPException(
