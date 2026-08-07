@@ -100,3 +100,27 @@ def get_current_user(
 
     # Giriş yapan güncel database kullanıcısını döndürür
     return user
+
+def get_current_admin(
+    # Önce mevcut JWT authentication sistemi çalışır.
+    # Token geçerliyse current_user elde edilir.
+    current_user: User = Depends(get_current_user),
+) -> User:
+    """
+    Giriş yapan kullanıcının ADMIN yetkisine
+    sahip olup olmadığını kontrol eder.
+
+    USER rolündeki kullanıcı → 403 Forbidden
+    ADMIN rolündeki kullanıcı → erişim izni
+    """
+
+    # Kullanıcının güncel rolünü database'den gelen
+    # User nesnesi üzerinden kontrol eder.
+    if current_user.role != "ADMIN":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Bu işlem için ADMIN yetkisi gerekiyor.",
+        )
+
+    # Kullanıcı ADMIN ise endpoint çalışmaya devam eder.
+    return current_user

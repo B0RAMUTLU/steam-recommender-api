@@ -4,6 +4,12 @@ from sqlalchemy.orm import Session
 from database import get_db
 from repositories.user_repository import UserRepository
 
+# Authentication sonrası dönen database User modeli
+from models.user import User
+
+# Sadece ADMIN rolündeki kullanıcıların geçmesini sağlar
+from security.dependencies import get_current_admin
+
 # Kullanıcı response ve güncelleme DTO'ları
 from schemas.user import UserResponse, UserUpdate
 
@@ -37,8 +43,20 @@ def get_user_service(
     response_model=list[UserResponse],
 )
 def get_users(
+    # Kullanıcı ADMIN değilse endpoint buraya ulaşmadan
+    # 403 Forbidden döndürülür.
+    current_admin: User = Depends(get_current_admin),
+
+    # Kullanıcı işlemlerini yöneten service
     user_service: UserService = Depends(get_user_service),
 ):
+    """
+    Sistemdeki bütün kullanıcıları listeler.
+
+    Bu endpoint sadece ADMIN rolündeki
+    kullanıcılar tarafından kullanılabilir.
+    """
+
     return user_service.get_users()
 
 
