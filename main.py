@@ -10,6 +10,9 @@ from routers.auth import router as auth_router
 # Kullanıcı CRUD endpoint'lerini içeren router
 from routers.users import router as users_router
 
+# Game endpoint'lerini içeren router
+from routers.games import router as games_router
+
 
 app = FastAPI(
     title="Steam Recommendation API",
@@ -21,6 +24,9 @@ app.include_router(auth_router)
 
 # /users ile başlayan kullanıcı endpoint'lerini uygulamaya bağlar
 app.include_router(users_router)
+
+# Game endpoint'lerini ana FastAPI uygulamasına bağlar
+app.include_router(games_router)
 
 
 @app.get("/")
