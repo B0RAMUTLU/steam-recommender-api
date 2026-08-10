@@ -6,8 +6,14 @@ from sqlalchemy import engine_from_config, pool
 from config import settings
 from database import Base
 
-# Modeli import etmezsek Alembic users tablosunu göremez.
-from models.user import User  # noqa: F401
+# User modeli
+from models.user import User
+
+# Steam oyunlarını temsil eden model
+from models.game import Game
+
+# User ile Game arasındaki ilişki modeli
+from models.user_game import UserGame
 
 
 config = context.config
