@@ -12,6 +12,10 @@ class Settings(BaseSettings):
     # PostgreSQL bağlantı adresi
     database_url: str
 
+
+    steam_api_key: str
+
+
     # JWT token'larını imzalamak ve doğrulamak için kullanılan gizli anahtar
     jwt_secret_key: str
 

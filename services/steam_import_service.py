@@ -1,0 +1,61 @@
+from sqlalchemy.orm import Session
+
+from providers.steam_provider import SteamGameProvider
+from repositories.game_repository import GameRepository
+
+
+class SteamImportService:
+    def __init__(self, database_session: Session):
+        self.repository = GameRepository(database_session)
+        self.provider = SteamGameProvider()
+
+    def import_games(self, limit: int = 50) -> dict:
+        app_ids = self.provider.get_game_ids(limit)
+
+        imported = 0
+        skipped = 0
+
+        for app_id in app_ids:
+            # Aynı Steam oyunu database'de zaten varsa tekrar ekleme.
+            if self.repository.steam_app_id_exists(app_id):
+                skipped += 1
+                continue
+
+            # Steam'den detaylı oyun bilgisini getir.
+            steam_game = self.provider.get_game(app_id)
+
+            # Steam bu App ID için kullanılabilir data döndürmediyse geç.
+            if steam_game is None:
+                skipped += 1
+                continue
+
+            # SteamGameData -> bizim Game modelimizin beklediği dictionary.
+            game_data = {
+                "steam_app_id": steam_game.steam_app_id,
+                "name": steam_game.name,
+                "genre": (
+                    steam_game.genres[0]
+                    if steam_game.genres
+                    else "Unknown"
+                ),
+                "developer": (
+                    steam_game.developers[0]
+                    if steam_game.developers
+                    else None
+                ),
+                "publisher": (
+                    steam_game.publishers[0]
+                    if steam_game.publishers
+                    else None
+                ),
+            }
+
+            self.repository.create(game_data)
+
+            imported += 1
+
+        return {
+            "requested": limit,
+            "imported": imported,
+            "skipped": skipped,
+        }
