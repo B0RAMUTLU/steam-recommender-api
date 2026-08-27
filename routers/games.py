@@ -1,6 +1,9 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
+from providers.steam_provider import SteamGameProvider
+from services.steam_import_service import SteamImportService
+
 from database import get_db
 from models.user import User
 from repositories.game_repository import GameRepository
@@ -42,6 +45,27 @@ def get_game_service(
 
     # Business logic katmanını döndürür
     return GameService(repository)
+
+def get_steam_import_service(
+    database_session: Session = Depends(get_db)) -> SteamImportService:
+    """
+    Steam import işlemi için gerekli dependency'leri oluşturur.
+
+    Akış:
+    Database Session
+        ↓
+    GameRepository ─────┐
+                        ├── SteamImportService
+    SteamGameProvider ──┘
+    """
+
+    repository = GameRepository(database_session)
+    provider = SteamGameProvider()
+
+    return SteamImportService(
+        repository=repository,
+        provider=provider,
+    )
 
 
 @router.post(
@@ -98,6 +122,32 @@ def get_games(
     """
 
     return game_service.get_games()
+
+
+@router.post(
+    "/steam/import",
+    status_code=status.HTTP_200_OK,
+)
+def import_steam_games(
+    limit: int = 50,
+
+    # Dış API'den database'e veri yazdığı için
+    # yalnızca ADMIN kullanabilir.
+    current_admin: User = Depends(get_current_admin),
+
+    # Steam import business logic katmanı.
+    import_service: SteamImportService = Depends(
+        get_steam_import_service
+    ),
+):
+    """
+    Steam'den oyunları getirip PostgreSQL'e kaydeder.
+
+    Aynı Steam App ID daha önce kaydedilmişse
+    tekrar eklenmez.
+    """
+
+    return import_service.import_games(limit)
 
 
 @router.get(

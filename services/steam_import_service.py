@@ -5,9 +5,13 @@ from repositories.game_repository import GameRepository
 
 
 class SteamImportService:
-    def __init__(self, database_session: Session):
-        self.repository = GameRepository(database_session)
-        self.provider = SteamGameProvider()
+    def __init__(
+        self,
+        repository: GameRepository,
+        provider: SteamGameProvider,
+    ):
+        self.repository = repository
+        self.provider = provider
 
     def import_games(self, limit: int = 50) -> dict:
         app_ids = self.provider.get_game_ids(limit)
