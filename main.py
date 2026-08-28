@@ -13,6 +13,8 @@ from routers.users import router as users_router
 # Game endpoint'lerini içeren router
 from routers.games import router as games_router
 
+from routers import steam
+
 
 app = FastAPI(
     title="Steam Recommendation API",
@@ -28,6 +30,7 @@ app.include_router(users_router)
 # Game endpoint'lerini ana FastAPI uygulamasına bağlar
 app.include_router(games_router)
 
+app.include_router(steam.router)
 
 @app.get("/")
 def home():

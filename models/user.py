@@ -2,11 +2,15 @@ from datetime import datetime
 
 from utils.time import utc_now
 
+from typing import TYPE_CHECKING
+
 from sqlalchemy import Boolean, DateTime, String
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from database import Base
 
+if TYPE_CHECKING:
+    from models.user_game import UserGame
 
 class User(Base):
     # Bu sınıfın PostgreSQL'de temsil ettiği tablo adı
@@ -90,4 +94,8 @@ class User(Base):
         unique=True,
         index=True,
         nullable=True,
+    )
+
+    user_games: Mapped[list["UserGame"]] = relationship(
+        back_populates="user"
     )

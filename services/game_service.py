@@ -29,9 +29,17 @@ class GameService:
     Service ise uygulama kurallarını yönetir.
     """
 
-    def __init__(self, repository: GameRepository):
-        # Service'in kullanacağı GameRepository nesnesi
+    def __init__(self, repository):
+        # Dışarıdan gelen repository object'inin identity'sini gösterir.
+        print("[DEBUG] repository id:", id(repository))
+
+        # Şu an oluşturulan GameService object'inin identity'sini gösterir.
+        print("[DEBUG] self id:", id(self))
+
         self.repository = repository
+
+        # self.repository'nin aynı object'i gösterdiğini kontrol ediyoruz.
+        print("[DEBUG] self.repository id:", id(self.repository))
 
     def create_game(
         self,
@@ -62,6 +70,11 @@ class GameService:
         """
         Sistemdeki bütün oyunları getirir.
         """
+        print("[DEBUG get_games] self id:", id(self))
+        print(
+            "[DEBUG get_games] self.repository id:",
+            id(self.repository),
+        )
 
         return self.repository.get_all()
 

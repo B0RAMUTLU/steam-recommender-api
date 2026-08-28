@@ -71,7 +71,7 @@ class SteamLibraryService:
                     ),
                 }
 
-                game = self.game_repository.create(
+                game = self.game_repository.create_or_get(
                     game_data
                 )
 

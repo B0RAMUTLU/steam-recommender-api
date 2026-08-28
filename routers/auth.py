@@ -142,6 +142,7 @@ def login_user(
 
 @router.get(
     "/me",
+
     response_model=UserResponse,
     status_code=status.HTTP_200_OK,
 )

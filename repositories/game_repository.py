@@ -2,6 +2,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from models.game import Game
+from sqlalchemy.exc import IntegrityError
 
 
 class GameRepository:
@@ -139,3 +140,39 @@ class GameRepository:
 
         # Bir sonuç varsa True, yoksa False döndürür
         return self.database_session.scalar(statement) is not None
+
+    def create_or_get(
+        self,
+        game_data: dict,
+    ) -> Game:
+        """
+        Oyunu oluşturur.
+
+        Aynı steam_app_id başka bir işlem tarafından
+        daha önce eklenmişse mevcut oyunu döndürür.
+        """
+
+        game = Game(**game_data)
+
+        try:
+            self.database_session.add(game)
+            self.database_session.commit()
+            self.database_session.refresh(game)
+
+            return game
+
+        except IntegrityError:
+            # Başarısız transaction'dan sonra Session
+            # tekrar kullanılmadan önce rollback gerekir.
+            self.database_session.rollback()
+
+            existing_game = self.get_by_steam_app_id(
+                game_data["steam_app_id"]
+            )
+
+        if existing_game is None:
+            # Duplicate dışında beklenmeyen bir
+            # integrity problemi varsa gizleme.
+            raise
+
+        return existing_game

@@ -1,10 +1,16 @@
 from datetime import datetime
 
 from sqlalchemy import DateTime, String
-from sqlalchemy.orm import Mapped, mapped_column
+
+from typing import TYPE_CHECKING
+
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from database import Base
 from utils.time import utc_now
+
+if TYPE_CHECKING:
+    from models.user_game import UserGame
 
 
 class Game(Base):
@@ -22,6 +28,7 @@ class Game(Base):
     # Uygulama içindeki primary key
     id: Mapped[int] = mapped_column(
         primary_key=True,
+        unique= True,
         autoincrement=True,
     )
 
@@ -65,4 +72,8 @@ class Game(Base):
         DateTime(timezone=True),
         default=utc_now,
         nullable=False,
+    )
+
+    user_games: Mapped[list["UserGame"]] = relationship(
+        back_populates="game"
     )
