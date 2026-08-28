@@ -1,6 +1,6 @@
 from sqlalchemy.orm import Session
 
-from providers.steam_provider import SteamGameProvider
+from providers.base_game_provider import BaseGameProvider
 from repositories.game_repository import GameRepository
 
 
@@ -8,7 +8,7 @@ class SteamImportService:
     def __init__(
         self,
         repository: GameRepository,
-        provider: SteamGameProvider,
+        provider: BaseGameProvider,
     ):
         self.repository = repository
         self.provider = provider

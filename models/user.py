@@ -84,3 +84,10 @@ class User(Base):
 
         nullable=False,
     )
+
+    steam_id: Mapped[str | None] = mapped_column(
+        String(30),
+        unique=True,
+        index=True,
+        nullable=True,
+    )

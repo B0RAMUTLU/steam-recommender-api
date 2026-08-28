@@ -6,8 +6,9 @@ from providers.steam_game import SteamGameData
 
 from config import settings
 
+from providers.base_game_provider import BaseGameProvider
 
-class SteamGameProvider:
+class SteamGameProvider(BaseGameProvider):
     APP_LIST_URL = "https://api.steampowered.com/IStoreService/GetAppList/v1/"
 
     def get_game_ids(self, limit: int = 50) -> list[int]:
@@ -97,9 +98,38 @@ class SteamGameProvider:
             supports_linux=platforms.get("linux", False),
         )
 
+    def get_owned_games(
+        self,
+        steam_id: str,
+    ) -> list[dict]:
+        url = "https://api.steampowered.com/IPlayerService/GetOwnedGames/v1/"
+
+        params = {
+            "key": settings.steam_api_key,
+            "steamid": steam_id,
+            "include_appinfo": True,
+            "include_played_free_games": True,
+        }
+
+        response = requests.get(
+            url,
+            params=params,
+            timeout=10,
+        )
+
+        response.raise_for_status()
+
+        payload = response.json()
+
+        return payload.get("response", {}).get("games", [])
+    
+
 if __name__ == "__main__":
     provider = SteamGameProvider()
 
-    game = provider.get_game(10)
+    games = provider.get_owned_games(
+        "76561198026714140"
+    )
 
-    print(game)
+    print("Oyun sayısı:", len(games))
+    print(games[:5])
