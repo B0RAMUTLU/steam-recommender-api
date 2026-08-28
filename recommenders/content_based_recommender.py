@@ -2,6 +2,8 @@ from recommenders.base_recommender import BaseRecommender
 from repositories.game_repository import GameRepository
 from repositories.user_game_repository import UserGameRepository
 
+from datetime import date
+
 
 class ContentBasedRecommender(BaseRecommender):
     """
@@ -34,24 +36,30 @@ class ContentBasedRecommender(BaseRecommender):
             for user_game in user_games
         }
 
-        # Genre -> toplam oynama süresi
+        # Genre -> kullanıcının toplam oynama süresi
         genre_scores: dict[str, int] = {}
 
-        for user_game in user_games:
-            # UserGame.game relationship'i üzerinden Game'e ulaşıyoruz.
-            genre = user_game.game.genre
+        # Developer -> kullanıcının toplam oynama süresi
+        developer_scores: dict[str, int] = {}
 
+        for user_game in user_games:
+            game = user_game.game
             playtime = user_game.playtime_minutes
 
-            # 0 dakika oynanmış oyun recommendation tercihine
-            # katkı sağlamasın.
+            # Hiç oynanmamış oyunlar tercih profiline katkı sağlamasın.
             if playtime <= 0:
                 continue
 
-            genre_scores[genre] = (
-                genre_scores.get(genre, 0)
+            genre_scores[game.genre] = (
+                genre_scores.get(game.genre, 0)
                 + playtime
             )
+
+            if game.developer:
+                developer_scores[game.developer] = (
+                    developer_scores.get(game.developer, 0)
+                    + playtime
+                )
 
         # Recommendation için bütün katalog oyunlarını al.
         games = self.game_repository.get_all()
@@ -63,10 +71,54 @@ class ContentBasedRecommender(BaseRecommender):
             if game.id in owned_game_ids:
                 continue
 
-            score = genre_scores.get(
+            # Kullanıcının bu genre'a olan ilgisi.
+            genre_score = genre_scores.get(
                 game.genre,
                 0,
             )
+
+            # Kullanıcının aynı developer'ın oyunlarına ilgisi.
+            developer_score = 0
+
+            if game.developer:
+                developer_score = developer_scores.get(
+                    game.developer,
+                    0,
+                )
+
+
+            developer_bonus = min(
+                int(developer_score * 0.10),
+                5000,
+            )
+
+            # Yeni çıkan oyunlara ek bonus.
+            release_bonus = 0
+
+            if game.release_date is not None:
+                age_days = max(
+                    0,
+                    (date.today() - game.release_date).days,
+                )
+
+                age_years = age_days / 365.25
+
+                # Oyun eskidikçe bonus yumuşak şekilde azalır.
+                # Yeni oyun ≈ 5000 puan,
+                # 3 yıllık ≈ 2500,
+                # 10 yıllık ≈ 1150 civarı.
+                release_bonus = int(
+                    5000 / (1 + age_years / 3)
+                )
+
+            score = (
+                genre_score
+                + developer_bonus
+                + release_bonus
+            )
+
+            if score <= 0:
+                continue
 
             recommendations.append(
                 {
@@ -76,9 +128,15 @@ class ContentBasedRecommender(BaseRecommender):
                     "genre": game.genre,
                     "score": score,
                     "reason": (
-                        f"{game.genre} türündeki oyunları "
-                        f"oynama sürene göre önerildi."
+                        f"{game.genre} türü tercihin, "
+                        f"{game.developer or 'geliştirici'} ilgisi "
+                        f"ve oyunun çıkış tarihi dikkate alınarak önerildi."
                     ),
+                    "score_breakdown": {
+                        "genre_score": genre_score,
+                        "developer_bonus": developer_bonus,
+                        "release_bonus": release_bonus,
+                    },
                 }
             )
 

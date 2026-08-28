@@ -69,6 +69,7 @@ class SteamLibraryService:
                         if steam_game.publishers
                         else None
                     ),
+                    "release_date": steam_game.release_date,
                 }
 
                 game = self.game_repository.create_or_get(

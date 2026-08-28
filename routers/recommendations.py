@@ -11,6 +11,8 @@ from repositories.user_game_repository import UserGameRepository
 from security.dependencies import get_current_user
 from services.recommendation_service import RecommendationService
 
+from schemas.recommendation import RecommendationResponse
+
 
 router = APIRouter(
     prefix="/recommendations",
@@ -41,7 +43,10 @@ def get_recommendation_service(
     )
 
 
-@router.get("/me")
+@router.get(
+    "/me",
+    response_model=list[RecommendationResponse],
+)
 def get_my_recommendations(
     limit: int = Query(
         default=10,

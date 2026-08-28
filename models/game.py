@@ -1,6 +1,6 @@
-from datetime import datetime
+from datetime import date, datetime
 
-from sqlalchemy import DateTime, String
+from sqlalchemy import Date, DateTime, String
 
 from typing import TYPE_CHECKING
 
@@ -76,4 +76,9 @@ class Game(Base):
 
     user_games: Mapped[list["UserGame"]] = relationship(
         back_populates="game"
+    )
+
+    release_date: Mapped[date | None] = mapped_column(
+        Date,
+        nullable=True,
     )

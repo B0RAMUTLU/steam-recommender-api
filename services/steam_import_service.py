@@ -20,8 +20,13 @@ class SteamImportService:
         skipped = 0
 
         for app_id in app_ids:
-            # Aynı Steam oyunu database'de zaten varsa tekrar ekleme.
-            if self.repository.steam_app_id_exists(app_id):
+            existing_game = self.repository.get_by_steam_app_id(
+                app_id
+            )
+
+            steam_game = self.provider.get_game(app_id)
+
+            if steam_game is None:
                 skipped += 1
                 continue
 
@@ -52,7 +57,18 @@ class SteamImportService:
                     if steam_game.publishers
                     else None
                 ),
+                "release_date": steam_game.release_date,
             }
+            if existing_game is not None:
+                self.repository.update(
+                    game=existing_game,
+                    game_data={
+                        "release_date": steam_game.release_date,
+                    },
+                )
+
+                skipped += 1
+                continue
 
             self.repository.create(game_data)
 
